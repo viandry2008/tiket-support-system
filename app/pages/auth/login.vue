@@ -24,8 +24,10 @@
         <button
           type="submit"
           class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
+          :disabled="loading"
         >
-          Sign In
+          <span v-if="loading">Loading...</span>
+          <span v-else>Sign In</span>
         </button>
       </form>
     </div>
@@ -34,18 +36,61 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
+import { ref } from 'vue'
 
 const router = useRouter()
 const email = ref('')
 const password = ref('')
+const loading = ref(false)
+const baseUrl = useRuntimeConfig().public.baseUrl
 
-const handleLogin = () => {
-  // Validasi sederhana
-  if (email.value && password.value) {
-    // Redirect ke chat list
-    router.push('/chat')
-  } else {
+const handleLogin = async () => {
+  if (!email.value || !password.value) {
     alert('Email & password harus diisi!')
+    return
+  }
+
+  try {
+    loading.value = true
+
+    const response = await $fetch(`${baseUrl}/api/login`, {
+      method: 'POST',
+      body: {
+        email: email.value,
+        password: password.value,
+      },
+    })
+
+    if (response?.token) {
+      // Simpan token
+      localStorage.setItem('token', response.token)
+
+      // Cek role user
+      if (response.user.role === 'user') {
+        // cek tiket user
+        const ticketRes = await $fetch(`${baseUrl}/api/support/my-ticket`, {
+          headers: { Authorization: `Bearer ${response.token}` },
+        })
+
+        if (ticketRes?.ticket) {
+          router.push('/chat') // jika ada tiket, langsung ke chat
+        } else {
+          router.push('/support') // jika belum ada tiket, buat tiket dulu
+        }
+      } else if (response.user.role === 'agent') {
+        router.push('/dashboard')
+      } else {
+        alert('Role tidak dikenali!')
+      }
+    } else {
+      alert(response.message || 'Login gagal')
+    }
+  } catch (error) {
+    console.error(error)
+    alert('Terjadi kesalahan, coba lagi!')
+  } finally {
+    loading.value = false
   }
 }
 </script>
+

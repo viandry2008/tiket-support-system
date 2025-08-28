@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-    darkMode: false, // otomatis mengikuti setting OS (bisa diganti 'class' kalau mau toggle manual)
+    darkMode: true, // otomatis mengikuti setting OS (bisa diganti 'class' kalau mau toggle manual)
     content: [
         "./components/**/*.{vue,js,ts}",
         "./layouts/**/*.vue",
